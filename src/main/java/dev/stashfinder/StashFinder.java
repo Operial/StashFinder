@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.block.BlockState;
@@ -480,15 +481,16 @@ public final class StashFinder extends JavaPlugin implements TabExecutor {
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("claims") && args.length == 2) {
-            List<String> names = new ArrayList<>();
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                names.add(p.getName());
-            }
-            return filter(names, args[1]);
+            return filter(knownNames(), args[1]);
         }
         if (sub.equals("item")) {
             String last = args[args.length - 1];
             List<String> opts = new ArrayList<>(List.of("exact", "r:", "owner:", "world:"));
+            if (last.toLowerCase(Locale.ROOT).startsWith("owner:")) {
+                for (String n : knownNames()) {
+                    opts.add("owner:" + n);
+                }
+            }
             if (args.length == 2) {
                 opts.add("hand");
                 if (last.length() >= 2) {
@@ -502,6 +504,17 @@ public final class StashFinder extends JavaPlugin implements TabExecutor {
             return filter(opts, last);
         }
         return List.of();
+    }
+
+    /** Everyone who has ever joined, online or offline. */
+    private static List<String> knownNames() {
+        List<String> names = new ArrayList<>();
+        for (OfflinePlayer p : Bukkit.getOfflinePlayers()) {
+            if (p.getName() != null) {
+                names.add(p.getName());
+            }
+        }
+        return names;
     }
 
     private static List<String> filter(List<String> options, String prefix) {
